@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="attacker-page">
+    <div class="dashboard-header">
+        <div>
+            <h1>Attacker Logs</h1>
+            <p>Brute force çalıştırmaları tekil login kayıtları yerine attack run bazında listelenir.</p>
+        </div>
+        <div class="log-header-actions">
+            <span class="tag">● RUN TRACKING AKTİF</span>
+            <a href="{{ url_for('main.logs') }}" class="dash-btn">Defender Logı</a>
+            <form
+                action="{{ url_for('main.clear_attacker_logs') }}"
+                method="post"
+                onsubmit="return confirm('Tüm attack run kayıtları kalıcı olarak silinsin mi?');"
+            >
+                <button type="submit" class="dash-btn dash-btn-danger">Tüm Logları Temizle</button>
+            </form>
+        </div>
+    </div>
+
+    {% if runs %}
+    <div class="attack-run-grid">
+        {% for run in runs %}
+        {% set outcome = outcome_meta.get(run.outcome, {'label': run.outcome, 'class': 'outcome-neutral'}) %}
+        <a href="{{ url_for('main.attacker_run_detail', run_id=run.id) }}" class="attack-run-card">
+            <div class="attack-run-top">
+                <div>
+                    <div class="attack-run-script">{{ run.script_name }}</div>
+                    <div class="attack-run-time mono dim">{{ run.started_at | tr_datetime }}</div>
+                </div>
+                <span class="attack-outcome {{ outcome.class }}">{{ outcome.label }}</span>
+            </div>
+
+            <div class="attack-run-meta">
+                <span><strong>Kullanıcı:</strong> <span class="mono">{{ run.username }}</span></span>
+                <span><strong>Mod:</strong> {{ run.security_mode }}</span>
+                <span><strong>Thread:</strong> {{ run.thread_count }}</span>
+                <span><strong>Delay:</strong> {{ '%.2f'|format(run.delay_seconds) }}s</span>
+                <span><strong>Deneme:</strong> {{ run.total_attempts }}</span>
+                <span><strong>Süre:</strong> {{ '%.2f'|format(run.duration_seconds) }}s</span>
+            </div>
+
+            <div class="attack-run-stats">
+                <div class="attack-mini-stat">
+                    <span class="label">Başarılı</span>
+                    <span class="value success">{{ run.success_count }}</span>
+                </div>
+                <div class="attack-mini-stat">
+                    <span class="label">Engellendi</span>
+                    <span class="value warn">{{ run.blocked_count }}</span>
+                </div>
+                <div class="attack-mini-stat">
+                    <span class="label">Hata</span>
+                    <span class="value fail">{{ run.error_count }}</span>
+                </div>
+                <div class="attack-mini-stat">
+                    <span class="label">Parola</span>
+                    <span class="value mono">{{ run.found_password or '—' }}</span>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+        <div class="empty-state attack-empty-state">
+            <div class="empty-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M8 12H16M12 8L16 12L12 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <p>Henüz kaydedilmiş bir brute force run yok.</p>
+        <p class="dim">`attack/brute_force.py` veya `attack/threaded_brute_force.py` çalıştırıldığında burada gruplanmış attack logları görünecek.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

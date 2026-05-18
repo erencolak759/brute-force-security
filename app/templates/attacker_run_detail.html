@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="attacker-page attacker-detail-page">
+    {% set outcome = outcome_meta.get(run.outcome, {'label': run.outcome, 'class': 'outcome-neutral'}) %}
+
+    <div class="dashboard-header">
+        <div>
+            <a href="{{ url_for('main.attacker_logs') }}" class="back-link">← Attacker Logs</a>
+            <h1>Attack Run #{{ run.id }}</h1>
+            <p>{{ run.script_name }} için attacker ve defender perspektifleri aynı run altında toplanıyor.</p>
+        </div>
+        <span class="attack-outcome {{ outcome.class }}">{{ outcome.label }}</span>
+    </div>
+
+    <div class="attack-detail-layout">
+        <section class="attack-panel">
+            <div class="attack-panel-header">
+                <h2>Run Settings</h2>
+                <span class="reason-tag">{{ run.security_mode }}</span>
+            </div>
+            <div class="attack-kv-grid">
+                <div><span>Script</span><strong class="mono">{{ run.script_name }}</strong></div>
+                <div><span>Target</span><strong class="mono">{{ run.target_url }}</strong></div>
+                <div><span>Username</span><strong class="mono">{{ run.username }}</strong></div>
+                <div><span>Wordlist</span><strong class="mono">{{ run.wordlist_path }}</strong></div>
+                <div><span>Wordlist Boyutu</span><strong>{{ run.wordlist_size }}</strong></div>
+                <div><span>Thread</span><strong>{{ run.thread_count }}</strong></div>
+                <div><span>Delay</span><strong>{{ '%.2f'|format(run.delay_seconds) }}s</strong></div>
+                <div><span>Başlangıç</span><strong class="mono">{{ run.started_at | tr_datetime }}</strong></div>
+            </div>
+            <div class="defense-pill-row">
+                <span class="defense-pill {{ 'is-on' if run.rate_limiting else 'is-off' }}">Rate Limiting</span>
+                <span class="defense-pill {{ 'is-on' if run.captcha else 'is-off' }}">CAPTCHA</span>
+                <span class="defense-pill {{ 'is-on' if run.account_lockout else 'is-off' }}">Lockout</span>
+                <span class="defense-pill {{ 'is-on' if run.ip_blacklist else 'is-off' }}">IP Blacklist</span>
+            </div>
+        </section>
+
+        <section class="attack-panel">
+            <div class="attack-panel-header">
+                <h2>Attack Summary</h2>
+                <span class="mono dim">{{ '%.2f'|format(run.duration_seconds) }}s</span>
+            </div>
+            <div class="attack-summary-grid">
+                <div class="attack-summary-card">
+                    <span>Attempts</span>
+                    <strong>{{ run.total_attempts }}</strong>
+                </div>
+                <div class="attack-summary-card">
+                    <span>Blocked</span>
+                    <strong class="warn">{{ run.blocked_count }}</strong>
+                </div>
+                <div class="attack-summary-card">
+                    <span>Rate Limited</span>
+                    <strong class="warn">{{ run.rate_limited_count }}</strong>
+                </div>
+                <div class="attack-summary-card">
+                    <span>Forbidden</span>
+                    <strong class="fail">{{ run.forbidden_count }}</strong>
+                </div>
+                <div class="attack-summary-card">
+                    <span>Errors</span>
+                    <strong class="fail">{{ run.error_count }}</strong>
+                </div>
+                <div class="attack-summary-card">
+                    <span>Found Password</span>
+                    <strong class="mono success">{{ run.found_password or '—' }}</strong>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <section class="attack-panel">
+        <div class="attack-panel-header">
+            <h2>Attack Timeline</h2>
+            <span class="mono dim">{{ events|length }} event</span>
+        </div>
+        <div class="log-table-wrap">
+            {% if events %}
+            <table class="log-table attack-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Thread</th>
+                        <th>Password</th>
+                        <th>Status</th>
+                        <th>Result</th>
+                        <th>Elapsed</th>
+                        <th>CAPTCHA</th>
+                        <th>Zaman</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in events %}
+                    {% set result = result_meta.get(event.result, {'label': event.result, 'class': 'result-neutral'}) %}
+                    <tr>
+                        <td class="mono">{{ event.attempt_no }}</td>
+                        <td class="mono">T{{ event.thread_id }}</td>
+                        <td class="mono">{{ event.password }}</td>
+                        <td class="mono">{{ event.status_code }}</td>
+                        <td><span class="attack-result {{ result.class }}">{{ result.label }}</span></td>
+                        <td class="mono">{{ '%.1f'|format(event.elapsed_ms) }} ms</td>
+                        <td>{{ '✓' if event.captcha_solved else '—' }}</td>
+                        <td class="mono dim">{{ event.created_at | tr_datetime }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">Bu run için henüz event kaydı yok.</div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="attack-panel">
+        <div class="attack-panel-header">
+            <h2>Related Defender Logs</h2>
+            <span class="mono dim">{{ defender_logs|length }} login log</span>
+        </div>
+        <div class="log-table-wrap">
+            {% if defender_logs %}
+            <table class="log-table attack-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Kullanıcı</th>
+                        <th>Thread</th>
+                        <th>Denenen Şifre</th>
+                        <th>Durum</th>
+                        <th>Reason</th>
+                        <th>Zaman</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in defender_logs %}
+                    <tr class="{{ 'row-success' if log.success else 'row-fail' }}">
+                        <td class="mono">{{ log.id }}</td>
+                        <td class="mono">{{ log.username }}</td>
+                        <td class="mono">{{ 'T' ~ log.attack_thread_id if log.attack_thread_id else '—' }}</td>
+                        <td class="mono">{{ log.attempted_password or '—' }}</td>
+                        <td>
+                            {% if log.success %}
+                                <span class="badge badge-success">BAŞARILI</span>
+                            {% else %}
+                                <span class="badge badge-fail">BAŞARISIZ</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="reason-tag {{ reason_meta.get(log.reason, '') }}">{{ log.reason }}</span></td>
+                        <td class="mono dim">{{ log.timestamp | tr_datetime }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">Bu run ile ilişkilendirilmiş defender log kaydı yok.</div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="dashboard-page">
+
+    <!-- Başlık / Karşılama -->
+    <div class="dashboard-header">
+        <div class="dashboard-welcome">
+            <div class="welcome-icon-wrap">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <path d="M20 21V19C20 16.8 18.2 15 16 15H8C5.8 15 4 16.8 4 19V21"
+                          stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    <circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="1.5"/>
+                </svg>
+            </div>
+            <div>
+                <h1>Hoş geldin, <span class="accent-text">{{ username }}</span></h1>
+                <p>Sisteme başarıyla erişildi. Aşağıda güvenlik durumu özetini görebilirsiniz.</p>
+            </div>
+        </div>
+        <span class="tag">ACCESS GRANTED</span>
+    </div>
+
+    <!-- Aktif Güvenlik Profili Bandı -->
+    {% if sec.mode == 'vulnerable' %}
+    <div class="profile-banner profile-banner-vulnerable">
+        <span class="pb-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M12 9V13M12 17H12.01M10.29 3.86L1.82 18C1.64 18.32 1.55 18.68 1.55 19.04C1.55 20.15 2.45 21.05 3.56 21.05H20.44C21.55 21.05 22.45 20.15 22.45 19.04C22.45 18.68 22.36 18.32 22.18 18L13.71 3.86C13.53 3.54 13.27 3.27 12.95 3.09C12.63 2.9 12.27 2.8 11.9 2.8C11.54 2.8 11.18 2.9 10.86 3.09C10.54 3.27 10.28 3.54 10.1 3.86H10.29Z"
+                      stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+        </span>
+        <div>
+            <strong>VULNERABLE MODE</strong> — Tüm savunmalar devre dışı!
+            Brute force saldırıları herhangi bir engelle karşılaşmaz.
+        </div>
+        <a href="{{ url_for('main.lab_settings') }}" class="pb-btn">Profili Değiştir</a>
+    </div>
+    {% elif sec.mode == 'secure' %}
+    <div class="profile-banner profile-banner-secure">
+        <span class="pb-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M12 2L4 6V12C4 16.4 7.4 20.5 12 22C16.6 20.5 20 16.4 20 12V6L12 2Z"
+                      stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M9 12L11 14L15 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </span>
+        <div>
+            <strong>SECURE MODE</strong> — Tüm savunmalar aktif.
+            Rate Limiting, CAPTCHA, Lockout ve IP Blacklist çalışıyor.
+        </div>
+        <a href="{{ url_for('main.lab_settings') }}" class="pb-btn">Profili Değiştir</a>
+    </div>
+    {% else %}
+    <div class="profile-banner profile-banner-custom">
+        <span class="pb-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15Z"
+                      stroke="currentColor" stroke-width="1.5"/>
+                <path d="M19.4 15C19.1 15.8 19.4 16.7 20 17.2L20.1 17.3C20.5 17.7 20.7 18.2 20.7 18.7C20.7 19.8 19.8 20.7 18.7 20.7C18.2 20.7 17.7 20.5 17.3 20.1L17.2 20C16.7 19.4 15.8 19.1 15 19.4C14.2 19.7 13.7 20.4 13.7 21.2V21.4C13.7 22.6 12.8 23.5 11.5 23.5C10.2 23.5 9.3 22.6 9.3 21.4V21.2C9.3 20.4 8.8 19.7 8 19.4C7.2 19.1 6.3 19.4 5.8 20L5.7 20.1C5.3 20.5 4.8 20.7 4.3 20.7C3.2 20.7 2.3 19.8 2.3 18.7C2.3 18.2 2.5 17.7 2.9 17.3L3 17.2C3.6 16.7 3.9 15.8 3.6 15C3.3 14.2 2.6 13.7 1.8 13.7H1.6C0.4 13.7 -0.5 12.8 -0.5 11.5"
+                      stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+        </span>
+        <div>
+            <strong>CUSTOM MODE</strong> — Seçili savunmalar aktif.
+            Bireysel kontrol panelinden yönetilir.
+        </div>
+        <a href="{{ url_for('main.lab_settings') }}" class="pb-btn">Profili Değiştir</a>
+    </div>
+    {% endif %}
+
+    <!-- İstatistik Kartları -->
+    <div class="stats-grid">
+
+        <!-- Oturum -->
+        <div class="stat-card">
+            <div class="stat-label">Oturum Durumu</div>
+            <div class="stat-value" style="color: var(--accent-green);">AKTİF</div>
+            <div class="stat-desc">Kimlik doğrulama başarılı</div>
+        </div>
+
+        <!-- Rate Limiting -->
+        <div class="stat-card {% if not sec.rate_limiting %}stat-card-off{% endif %}">
+            <div class="stat-label">Rate Limiting</div>
+            {% if sec.rate_limiting %}
+                <div class="stat-value" style="color: var(--accent-green);">AÇIK</div>
+                <div class="stat-desc">10 sn'de max 5 deneme (IP bazlı)</div>
+            {% else %}
+                <div class="stat-value" style="color:var(--text-secondary);">KAPALI</div>
+                <div class="stat-desc">Vulnerable/Custom modda devre dışı</div>
+            {% endif %}
+        </div>
+
+        <!-- Account Lockout -->
+        <div class="stat-card {% if lockout_info.is_locked %}stat-card-danger{% elif not sec.account_lockout %}stat-card-off{% endif %}">
+            <div class="stat-label">Account Lockout</div>
+            {% if not sec.account_lockout %}
+                <div class="stat-value" style="color:var(--text-secondary);">KAPALI</div>
+                <div class="stat-desc">Devre dışı bırakıldı</div>
+            {% elif lockout_info.is_locked %}
+                <div class="stat-value" style="color: var(--accent-red);">KİLİTLİ</div>
+                <div class="stat-desc">{{ lockout_info.seconds_left }} sn sonra açılır</div>
+            {% else %}
+                <div class="stat-value" style="color: var(--accent-green);">AÇIK</div>
+                <div class="stat-desc">{{ lockout_info.failed_attempts }}/5 başarısız · 5 denemede 30 sn kilit</div>
+            {% endif %}
+        </div>
+
+        <!-- CAPTCHA -->
+        <div class="stat-card {% if not sec.captcha %}stat-card-off{% endif %}">
+            <div class="stat-label">CAPTCHA</div>
+            {% if sec.captcha %}
+                <div class="stat-value" style="color: var(--accent-green);">AÇIK</div>
+                <div class="stat-desc">3 başarısız denemede matematik sorusu</div>
+            {% else %}
+                <div class="stat-value" style="color:var(--text-secondary);">KAPALI</div>
+                <div class="stat-desc">Devre dışı bırakıldı</div>
+            {% endif %}
+        </div>
+
+        <!-- IP Blacklist -->
+        <div class="stat-card {% if blacklist_count > 0 and sec.ip_blacklist %}stat-card-danger{% elif not sec.ip_blacklist %}stat-card-off{% endif %}">
+            <div class="stat-label">IP Blacklist</div>
+            {% if not sec.ip_blacklist %}
+                <div class="stat-value" style="color:var(--text-secondary);">KAPALI</div>
+                <div class="stat-desc">Devre dışı bırakıldı</div>
+            {% elif blacklist_count > 0 %}
+                <div class="stat-value" style="color: var(--accent-red);">{{ blacklist_count }}</div>
+                <div class="stat-desc">aktif engellenmiş IP</div>
+            {% else %}
+                <div class="stat-value" style="color: var(--accent-green);">TEMİZ</div>
+                <div class="stat-desc">10 başarısız girişte 60 sn engel</div>
+            {% endif %}
+        </div>
+
+        <!-- Şifre Tipi -->
+        <div class="stat-card">
+            <div class="stat-label">Şifre Tipi</div>
+            <div class="stat-value" style="color:var(--accent-red); font-size:1rem; padding-top:0.5rem;">PLAINTEXT</div>
+            <div class="stat-desc">Hash kullanılmıyor → zafiyet!</div>
+        </div>
+
+        <!-- Toplam Deneme -->
+        <div class="stat-card">
+            <div class="stat-label">Toplam Deneme</div>
+            <div class="stat-value" style="color: var(--accent);">{{ total_attempts }}</div>
+            <div class="stat-desc">Veritabanına kaydedilen tüm girişimler</div>
+        </div>
+
+        <!-- Lockout Sayısı -->
+        <div class="stat-card">
+            <div class="stat-label">Lockout Sayısı</div>
+            <div class="stat-value" style="color: var(--accent-yellow);">{{ locked_count }}</div>
+            <div class="stat-desc">lockout_triggered + account_locked logları</div>
+        </div>
+
+        <!-- IP Engel Sayısı -->
+        <div class="stat-card">
+            <div class="stat-label">IP Engel Sayısı</div>
+            <div class="stat-value" style="color: var(--accent-yellow);">{{ blocked_ip_count }}</div>
+            <div class="stat-desc">ip_blocked + ip_blacklisted logları</div>
+        </div>
+
+    </div>
+
+    <!-- Aktif Savunmalar -->
+    <div class="info-box info-box-green" style="margin-bottom:1.25rem;">
+        <h3 style="color: var(--accent-green);">Aktif Savunma Mekanizmaları</h3>
+        <ul>
+            {% if sec.rate_limiting %}<li><strong>Rate Limiting</strong> – IP başına 10 saniyede max 5 deneme.</li>{% endif %}
+            {% if sec.account_lockout %}<li><strong>Account Lockout</strong> – 5 arka arkaya hatalı girişte hesap 30 saniye kilitlenir.</li>{% endif %}
+            {% if sec.captcha %}<li><strong>CAPTCHA</strong> – 3 başarısız denemede matematik sorusu doğrulaması.</li>{% endif %}
+            {% if sec.ip_blacklist %}<li><strong>IP Blacklist</strong> – 10 başarısız girişte IP 60 saniye engellenir.</li>{% endif %}
+            {% if not sec.rate_limiting and not sec.account_lockout and not sec.captcha and not sec.ip_blacklist %}
+            <li style="color:var(--accent-red);">Hiçbir savunma aktif değil — Vulnerable Mode çalışıyor.</li>
+            {% endif %}
+        </ul>
+    </div>
+
+    <!-- Zafiyetler -->
+    <div class="info-box" style="margin-bottom:1.25rem;">
+        <h3>Tespit Edilen Zafiyetler</h3>
+        <ul>
+            <li>Şifreler veritabanında düz metin (plaintext) olarak saklanıyor.</li>
+            <li>Session yönetimi basit tutulmuştur; token tabanlı auth yok.</li>
+            <li>CAPTCHA sayacı tarayıcı session'ına bağlı; gizli sekmeyle atlatılabilir.</li>
+        </ul>
+    </div>
+
+    <!-- Hızlı Linkler -->
+    <div class="dashboard-actions">
+        <a href="{{ url_for('main.logs') }}"        class="dash-btn">Login Logları</a>
+        <a href="{{ url_for('main.lab_settings') }}" class="dash-btn">Lab Ayarları</a>
+        <a href="{{ url_for('auth.logout') }}"       class="dash-btn dash-btn-danger">Çıkış Yap</a>
+    </div>
+
+</div>
+{% endblock %}

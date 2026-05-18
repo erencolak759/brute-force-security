@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block body %}
+<!-- ===== HERO ===== -->
+<section class="hero">
+    <div class="hero-bg-grid"></div>
+    <div class="hero-content">
+        <div class="hero-badge">
+            <span class="badge-dot"></span>
+            Eğitim Amaçlı · Güvenlik Araştırması
+        </div>
+
+        <h1 class="hero-title">
+            Brute Force<br>
+            <span class="hero-title-accent">Saldırı Simülatörü</span>
+        </h1>
+
+        <p class="hero-desc">
+            Eğitim amaçlı zafiyetli ve güvenli login laboratuvarı.<br>
+            Gerçek saldırı senaryolarını güvenli ortamda test edin.
+        </p>
+
+        <div class="hero-actions">
+            <a href="{{ url_for('auth.login') }}" class="btn-hero-primary">
+                Login Sistemine Git
+                <span class="btn-arrow">→</span>
+            </a>
+            <a href="{{ url_for('main.lab_settings') }}" class="btn-hero-secondary btn-hero-settings">
+                Lab Ayarları
+            </a>
+            <a href="{{ url_for('main.logs') }}" class="btn-hero-secondary">
+                Logları Gör
+            </a>
+        </div>
+
+        <!-- Teknik bilgi satırı -->
+        <div class="hero-meta">
+            <span class="meta-item"><span class="mono">Python</span> + Flask</span>
+            <span class="meta-sep">·</span>
+            <span class="meta-item">SQLite</span>
+            <span class="meta-sep">·</span>
+            <span class="meta-item">Rate Limiting</span>
+            <span class="meta-sep">·</span>
+            <span class="meta-item">Account Lockout</span>
+        </div>
+    </div>
+
+    <!-- Sağ taraf animasyonlu terminal -->
+    <div class="hero-terminal">
+        <div class="terminal-header">
+            <span class="t-dot red"></span>
+            <span class="t-dot yellow"></span>
+            <span class="t-dot green"></span>
+            <span class="t-title">brute_force.py</span>
+        </div>
+        <div class="terminal-body">
+            <div class="t-line"><span class="t-prompt">$</span> python brute_force.py</div>
+            <div class="t-line t-dim">[*] Hedef: http://127.0.0.1:5001</div>
+            <div class="t-line t-dim">[*] Wordlist yüklendi: 1024 şifre</div>
+            <div class="t-line">&nbsp;</div>
+            <div class="t-line t-fail">[✗] admin : password → BAŞARISIZ</div>
+            <div class="t-line t-fail">[✗] admin : 123456  → BAŞARISIZ</div>
+            <div class="t-line t-warn">[!] Rate limit tetiklendi (IP kısıtlandı)</div>
+            <div class="t-line t-fail">[✗] admin : qwerty   → BAŞARISIZ</div>
+            <div class="t-line t-warn">[!] Account Locked (30s)</div>
+            <div class="t-line t-success">[✓] admin : admin123 → BAŞARILI</div>
+            <div class="t-line t-dim">[+] Dashboard erişimi elde edildi!</div>
+            <div class="t-cursor">▋</div>
+        </div>
+    </div>
+</section>
+
+<!-- ===== SAVUNMA MEKANİZMALARI ===== -->
+<section class="defenses">
+    <div class="defenses-inner">
+        <div class="section-header">
+            <h2 class="section-title">Savunma Mekanizmaları</h2>
+            <p class="section-sub">Laboratuvarda test edilen güvenlik katmanları</p>
+        </div>
+
+        <div class="defense-grid">
+
+            <div class="defense-card">
+                <div class="defense-icon-wrap" style="--icon-color: #00d4ff;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M12 7V12L15 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <h3 class="defense-name">Rate Limiting</h3>
+                <p class="defense-desc">
+                    Belirli bir süre içinde yapılabilecek giriş denemesi sayısını sınırlar.
+                    Sliding Window algoritması kullanır.
+                </p>
+                <div class="defense-tag">Aktif</div>
+            </div>
+
+            <div class="defense-card">
+                <div class="defense-icon-wrap" style="--icon-color: #a855f7;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                        <circle cx="8.5" cy="9.5" r="1.5" fill="currentColor"/>
+                        <circle cx="15.5" cy="9.5" r="1.5" fill="currentColor"/>
+                        <path d="M8 15C8.5 16.5 10 17.5 12 17.5C14 17.5 15.5 16.5 16 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <h3 class="defense-name">CAPTCHA</h3>
+                <p class="defense-desc">
+                    İnsan-bot ayrımı yaparak otomatik saldırıları engeller.
+                    reCAPTCHA veya resim tanıma kullanılabilir.
+                </p>
+                <div class="defense-tag inactive">Pasif</div>
+            </div>
+
+            <div class="defense-card">
+                <div class="defense-icon-wrap" style="--icon-color: #f59e0b;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M8 11V7C8 4.8 9.8 3 12 3C14.2 3 16 4.8 16 7V11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <h3 class="defense-name">Account Lockout</h3>
+                <p class="defense-desc">
+                    Arka arkaya başarısız denemelerden sonra hesabı geçici olarak kilitler.
+                    5 deneme → 30 saniyelik kilit.
+                </p>
+                <div class="defense-tag">Aktif</div>
+            </div>
+
+            <div class="defense-card">
+                <div class="defense-icon-wrap" style="--icon-color: #ef4444;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M15 9L9 15M9 9L15 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <h3 class="defense-name">IP Blacklist</h3>
+                <p class="defense-desc">
+                    Saldırı kaynağı IP adreslerini kalıcı veya geçici olarak engeller.
+                    Coğrafi kısıtlama ile güçlendirilebilir.
+                </p>
+                <div class="defense-tag inactive">Pasif</div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer class="footer">
+    <span class="mono">BF_LAB v1.0</span>
+    <span>·</span>
+    <span>Bilgisayar Güvenliği – Eğitim Projesi</span>
+    <span>·</span>
+    <span class="accent-text">Sadece eğitim amaçlıdır</span>
+</footer>
+
+{% endblock %}

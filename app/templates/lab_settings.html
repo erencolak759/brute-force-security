@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="lab-page">
+
+    <div class="lab-header">
+        <div class="lab-header-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                <path d="M12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15Z" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M19.4 15C19.1 15.8 19.4 16.7 20 17.2L20.1 17.3C20.6 17.7 20.7 18.5 20.2 19L19 20.2C18.5 20.7 17.7 20.6 17.3 20.1L17.2 20C16.7 19.4 15.8 19.1 15 19.4C14.2 19.7 13.7 20.4 13.7 21.2V21.4C13.7 22.1 13.1 22.7 12.4 22.7H11.7C11 22.7 10.4 22.1 10.4 21.4V21.2C10.4 20.4 9.9 19.7 9.1 19.4C8.3 19.1 7.4 19.4 6.9 20L6.8 20.1C6.4 20.6 5.6 20.7 5.1 20.2L3.9 19C3.4 18.5 3.5 17.7 4 17.3L4.1 17.2C4.7 16.7 5 15.8 4.7 15C4.4 14.2 3.7 13.7 2.9 13.7H2.7C2 13.7 1.4 13.1 1.4 12.4V11.7C1.4 11 2 10.4 2.7 10.4H2.9C3.7 10.4 4.4 9.9 4.7 9.1C5 8.3 4.7 7.4 4.1 6.9L4 6.8C3.5 6.4 3.4 5.6 3.9 5.1L5.1 3.9C5.6 3.4 6.4 3.5 6.8 4L6.9 4.1C7.4 4.7 8.3 5 9.1 4.7C9.9 4.4 10.4 3.7 10.4 2.9V2.7C10.4 2 11 1.4 11.7 1.4H12.4C13.1 1.4 13.7 2 13.7 2.7V2.9C13.7 3.7 14.2 4.4 15 4.7C15.8 5 16.7 4.7 17.2 4.1L17.3 4C17.7 3.5 18.5 3.4 19 3.9L20.2 5.1C20.7 5.6 20.6 6.4 20.1 6.8L20 6.9C19.4 7.4 19.1 8.3 19.4 9.1C19.7 9.9 20.4 10.4 21.2 10.4H21.4C22.1 10.4 22.7 11 22.7 11.7V12.4C22.7 13.1 22.1 13.7 21.4 13.7H21.2C20.4 13.7 19.7 14.2 19.4 15Z" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+        </div>
+        <div>
+            <h1>Lab Güvenlik Ayarları</h1>
+            <p>Aktif savunma profilini değiştir ve saldırı simülasyonlarını karşılaştır.</p>
+        </div>
+        <div class="current-mode-badge mode-badge-{{ sec.mode }}">
+            {% if sec.mode == 'vulnerable' %}VULNERABLE MODE
+            {% elif sec.mode == 'secure' %}SECURE MODE
+            {% else %}CUSTOM MODE{% endif %}
+        </div>
+    </div>
+
+    <form method="post" id="settings-form">
+
+        <!-- PROFİL KARTLARI -->
+        <div class="profile-grid">
+
+            <!-- Vulnerable Mode -->
+            <label class="profile-card profile-vulnerable {% if sec.mode == 'vulnerable' %}profile-active{% endif %}"
+                   for="mode-vulnerable">
+                <input type="radio" name="mode" id="mode-vulnerable" value="vulnerable"
+                       {% if sec.mode == 'vulnerable' %}checked{% endif %}
+                       onchange="handleModeChange('vulnerable')">
+                <div class="profile-card-header">
+                    <span class="profile-icon profile-icon-danger">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                            <path d="M12 9V13M12 17H12.01M10.29 3.86L1.82 18A2 2 0 0 0 3.56 21H20.44A2 2 0 0 0 22.18 18L13.71 3.86A2 2 0 0 0 10.29 3.86Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <div class="profile-title-group">
+                        <span class="profile-name">Vulnerable Mode</span>
+                        <span class="profile-sub">Tüm savunmalar kapalı</span>
+                    </div>
+                    <span class="profile-check">✓</span>
+                </div>
+                <p class="profile-desc">
+                    Rate limiting, CAPTCHA, Account Lockout ve IP Blacklist tamamen devre dışı.
+                    Brute force saldırıları herhangi bir engelle karşılaşmadan çalışır.
+                </p>
+                <div class="profile-tags">
+                    <span class="ptag ptag-off">Rate Limiting: OFF</span>
+                    <span class="ptag ptag-off">CAPTCHA: OFF</span>
+                    <span class="ptag ptag-off">Lockout: OFF</span>
+                    <span class="ptag ptag-off">IP Blacklist: OFF</span>
+                </div>
+            </label>
+
+            <!-- Secure Mode -->
+            <label class="profile-card profile-secure {% if sec.mode == 'secure' %}profile-active{% endif %}"
+                   for="mode-secure">
+                <input type="radio" name="mode" id="mode-secure" value="secure"
+                       {% if sec.mode == 'secure' %}checked{% endif %}
+                       onchange="handleModeChange('secure')">
+                <div class="profile-card-header">
+                    <span class="profile-icon profile-icon-secure">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                            <path d="M12 2L4 6V12C4 16.4 7.4 20.5 12 22C16.6 20.5 20 16.4 20 12V6L12 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                            <path d="M9 12L11 14L15 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <div class="profile-title-group">
+                        <span class="profile-name">Secure Mode</span>
+                        <span class="profile-sub">Tüm savunmalar aktif</span>
+                    </div>
+                    <span class="profile-check">✓</span>
+                </div>
+                <p class="profile-desc">
+                    Tüm savunma katmanları aktif. Brute force saldırıları büyük ihtimalle
+                    rate limit veya IP blacklist tarafından engellenir.
+                </p>
+                <div class="profile-tags">
+                    <span class="ptag ptag-on">Rate Limiting: ON</span>
+                    <span class="ptag ptag-on">CAPTCHA: ON</span>
+                    <span class="ptag ptag-on">Lockout: ON</span>
+                    <span class="ptag ptag-on">IP Blacklist: ON</span>
+                </div>
+            </label>
+
+            <!-- Custom Mode -->
+            <label class="profile-card profile-custom {% if sec.mode == 'custom' %}profile-active{% endif %}"
+                   for="mode-custom">
+                <input type="radio" name="mode" id="mode-custom" value="custom"
+                       {% if sec.mode == 'custom' %}checked{% endif %}
+                       onchange="handleModeChange('custom')">
+                <div class="profile-card-header">
+                    <span class="profile-icon profile-icon-custom">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                            <path d="M4 6H20M4 12H14M4 18H9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                            <circle cx="19" cy="15" r="3" stroke="currentColor" stroke-width="1.5"/>
+                        </svg>
+                    </span>
+                    <div class="profile-title-group">
+                        <span class="profile-name">Custom Mode</span>
+                        <span class="profile-sub">Savunmaları tek tek seç</span>
+                    </div>
+                    <span class="profile-check">✓</span>
+                </div>
+                <p class="profile-desc">
+                    Hangi savunmaların aktif olacağını kendin belirle.
+                    Kısmi saldırı senaryolarını simüle etmek için kullanılır.
+                </p>
+
+                <!-- Toggle Switch'ler -->
+                <div class="toggles-panel" id="custom-toggles">
+                    <div class="toggle-row">
+                        <div class="toggle-info">
+                            <span class="toggle-name">Rate Limiting</span>
+                            <span class="toggle-desc">10 sn'de max 5 deneme</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" name="rate_limiting" id="tog-rate"
+                                   {% if sec.rate_limiting %}checked{% endif %}>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="toggle-row" style="flex-wrap: wrap; gap: 0.75rem;">
+                        <div class="toggle-info" style="flex: 1; min-width: 150px;">
+                            <span class="toggle-name">CAPTCHA</span>
+                            <span class="toggle-desc">3 hatada güvenlik doğrulaması</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" name="captcha" id="tog-captcha"
+                                   {% if sec.captcha %}checked{% endif %}
+                                   onchange="toggleCaptchaTypeSelect()">
+                            <span class="toggle-slider"></span>
+                        </label>
+                        
+                        <div class="captcha-type-wrap" id="captcha-type-wrap" style="width: 100%; margin-top: 0.5rem; display: {% if sec.captcha %}block{% else %}none{% endif %};">
+                            <label class="captcha-select-label" style="font-size: 0.72rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.05em;">CAPTCHA Türü</label>
+                            <select name="captcha_type" class="captcha-select" style="width: 100%; background: var(--bg-secondary); border: 1px solid var(--border); color: var(--text-primary); padding: 0.45rem 0.6rem; border-radius: var(--radius-sm); font-size: 0.8rem; font-family: var(--sans); outline: none; transition: border-color 0.2s;">
+                                <option value="math" {% if sec.captcha_type == 'math' %}selected{% endif %}>Matematik Sorusu (Basit Rakam Toplama)</option>
+                                <option value="recaptcha" {% if sec.captcha_type == 'recaptcha' %}selected{% endif %}>Google reCAPTCHA v2 (Localhost Test Key)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-info">
+                            <span class="toggle-name">Account Lockout</span>
+                            <span class="toggle-desc">5 hatada 30 sn kilit</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" name="account_lockout" id="tog-lockout"
+                                   {% if sec.account_lockout %}checked{% endif %}>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-info">
+                            <span class="toggle-name">IP Blacklist</span>
+                            <span class="toggle-desc">10 hatada 60 sn engel</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" name="ip_blacklist" id="tog-ip"
+                                   {% if sec.ip_blacklist %}checked{% endif %}>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </label>
+
+        </div><!-- /profile-grid -->
+
+        <!-- Kaydet Butonu -->
+        <div class="lab-save-row">
+            <button type="submit" class="btn-lab-save">
+                Profili Kaydet ve Uygula
+            </button>
+            <a href="{{ url_for('main.dashboard') }}" class="btn-lab-cancel">
+                Dashboard
+            </a>
+        </div>
+
+    </form>
+
+    <!-- IP Kara Listesi Temizleme -->
+    <div class="lab-danger-zone">
+        <div class="danger-zone-header">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="color:var(--accent-red); flex-shrink:0;">
+                <path d="M12 9V13M12 17H12.01M10.29 3.86L1.82 18A2 2 0 0 0 3.56 21H20.44A2 2 0 0 0 22.18 18L13.71 3.86A2 2 0 0 0 10.29 3.86Z"
+                      stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <span>Tehlikeli İşlemler</span>
+        </div>
+        <div class="danger-zone-body">
+            <div class="danger-action">
+                <div>
+                    <div class="danger-action-title">IP Kara Listesini Temizle</div>
+                    <div class="danger-action-desc">
+                        Kara listedeki tüm IP adresleri kaldırılır. Honeypot tarafından banlanan IP'ler dahil.
+                        Simülasyonu yeniden başlatmadan önce kullanın.
+                    </div>
+                </div>
+                <form action="{{ url_for('main.clear_blacklist') }}" method="post"
+                      onsubmit="return confirm('Tüm IP kara listesi kayıtları silinsin mi?');">
+                    <button type="submit" class="btn-danger-action">Kara Listeyi Temizle</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Karşılaştırma Tablosu -->
+    <div class="compare-table-wrap">
+        <h2 class="compare-title">Profil Karşılaştırması</h2>
+        <table class="compare-table">
+            <thead>
+                <tr>
+                    <th>Savunma</th>
+                    <th class="col-vulnerable">Vulnerable</th>
+                    <th class="col-custom">Custom</th>
+                    <th class="col-secure">Secure</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Rate Limiting</td>
+                    <td class="col-vulnerable"><span class="cmp-off">✗</span></td>
+                    <td class="col-custom"><span class="cmp-cfg">⚙</span></td>
+                    <td class="col-secure"><span class="cmp-on">✓</span></td>
+                </tr>
+                <tr>
+                    <td>CAPTCHA</td>
+                    <td class="col-vulnerable"><span class="cmp-off">✗</span></td>
+                    <td class="col-custom"><span class="cmp-cfg">⚙</span></td>
+                    <td class="col-secure"><span class="cmp-on">✓</span></td>
+                </tr>
+                <tr>
+                    <td>Account Lockout</td>
+                    <td class="col-vulnerable"><span class="cmp-off">✗</span></td>
+                    <td class="col-custom"><span class="cmp-cfg">⚙</span></td>
+                    <td class="col-secure"><span class="cmp-on">✓</span></td>
+                </tr>
+                <tr>
+                    <td>IP Blacklist</td>
+                    <td class="col-vulnerable"><span class="cmp-off">✗</span></td>
+                    <td class="col-custom"><span class="cmp-cfg">⚙</span></td>
+                    <td class="col-secure"><span class="cmp-on">✓</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+function handleModeChange(mode) {
+    const panel = document.getElementById('custom-toggles');
+    if (mode === 'custom') {
+        panel.classList.add('toggles-visible');
+    } else {
+        panel.classList.remove('toggles-visible');
+    }
+    // Kart vurgu güncellemesi
+    document.querySelectorAll('.profile-card').forEach(c => c.classList.remove('profile-active'));
+    const activeCard = document.querySelector(`[for="mode-${mode}"]`);
+    if (activeCard) activeCard.classList.add('profile-active');
+}
+
+function toggleCaptchaTypeSelect() {
+    const togCaptcha = document.getElementById('tog-captcha');
+    const wrap = document.getElementById('captcha-type-wrap');
+    if (togCaptcha && wrap) {
+        wrap.style.display = togCaptcha.checked ? 'block' : 'none';
+    }
+}
+
+// Sayfa yüklendiğinde custom panel görünürlüğünü ayarla
+document.addEventListener('DOMContentLoaded', () => {
+    const mode = document.querySelector('input[name="mode"]:checked')?.value;
+    if (mode === 'custom') {
+        document.getElementById('custom-toggles').classList.add('toggles-visible');
+    }
+    toggleCaptchaTypeSelect();
+});
+</script>
+{% endblock %}

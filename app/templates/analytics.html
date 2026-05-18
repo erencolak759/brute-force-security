@@ -1,0 +1,413 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="analytics-page">
+
+    <!-- Başlık -->
+    <div class="analytics-header">
+        <div>
+            <h1>📊 Güvenlik Analiz Paneli</h1>
+            <p>Login denemeleri ve saldırı istatistikleri – mod bazlı filtreleme</p>
+        </div>
+        <div class="analytics-header-right">
+            <div class="refresh-indicator">
+                <span class="refresh-dot"></span>
+                <span id="refresh-countdown">30s</span>
+            </div>
+            <button class="btn-refresh" onclick="loadData()">↻ Yenile</button>
+        </div>
+    </div>
+
+    <!-- MOD FİLTRE BUTONLARI -->
+    <div class="mode-filter-bar">
+        <span class="filter-label">Mod Filtresi:</span>
+        <div class="filter-btns" id="filter-btns">
+            <button class="filter-btn filter-active" data-mode="all"        onclick="setFilter('all')">        🌐 Tüm Modlar</button>
+            <button class="filter-btn filter-vulnerable"  data-mode="vulnerable" onclick="setFilter('vulnerable')"> 💀 Vulnerable</button>
+            <button class="filter-btn filter-secure"      data-mode="secure"     onclick="setFilter('secure')">     🛡 Secure</button>
+            <button class="filter-btn filter-custom"      data-mode="custom"     onclick="setFilter('custom')">     🔧 Custom</button>
+        </div>
+        <div class="filter-active-label" id="filter-active-label">Tüm modların verileri gösteriliyor</div>
+    </div>
+
+    <!-- Özet Kartları -->
+    <div class="analytics-summary">
+        <div class="an-card">
+            <div class="an-card-icon">🎯</div>
+            <div class="an-card-value" id="val-total">–</div>
+            <div class="an-card-label">Toplam Deneme</div>
+        </div>
+        <div class="an-card an-card-green">
+            <div class="an-card-icon">✅</div>
+            <div class="an-card-value" id="val-success">–</div>
+            <div class="an-card-label">Başarılı <span id="val-success-pct" class="an-pct"></span></div>
+        </div>
+        <div class="an-card an-card-red">
+            <div class="an-card-icon">❌</div>
+            <div class="an-card-value" id="val-failed">–</div>
+            <div class="an-card-label">Başarısız</div>
+        </div>
+        <div class="an-card an-card-yellow">
+            <div class="an-card-icon">🚫</div>
+            <div class="an-card-value" id="val-blocked">–</div>
+            <div class="an-card-label">Engellendi <span id="val-blocked-pct" class="an-pct"></span></div>
+        </div>
+        <div class="an-card an-card-purple">
+            <div class="an-card-icon">🔴</div>
+            <div class="an-card-value" id="val-bl">–</div>
+            <div class="an-card-label">Aktif Blacklist</div>
+        </div>
+        <div class="an-card">
+            <div class="an-card-icon">⚙</div>
+            <div class="an-card-value an-mode-badge" id="val-mode">–</div>
+            <div class="an-card-label">Aktif Güvenlik Modu</div>
+        </div>
+    </div>
+
+    <!-- "Veri yok" mesajı -->
+    <div id="no-data-banner" class="no-data-banner" style="display:none;">
+        <span>📭</span>
+        <span id="no-data-msg">Bu mod için henüz test verisi yok.</span>
+    </div>
+
+    <!-- Grafik Izgarası -->
+    <div class="charts-grid" id="charts-grid">
+
+        <div class="chart-card chart-card-sm">
+            <div class="chart-card-header">
+                <span class="chart-title">Sonuç Dağılımı</span>
+                <span class="chart-sub">Başarılı / Başarısız / Engellendi</span>
+            </div>
+            <div class="chart-body" id="pie-wrap">
+                <canvas id="pieChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card chart-card-lg">
+            <div class="chart-card-header">
+                <span class="chart-title">Başarısızlık Nedenleri</span>
+                <span class="chart-sub">Log reason dağılımı</span>
+            </div>
+            <div class="chart-body" id="bar-wrap">
+                <canvas id="barChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card chart-card-full">
+            <div class="chart-card-header">
+                <span class="chart-title">Zaman Bazlı Deneme Sayısı</span>
+                <span class="chart-sub">Son 60 dakika – 5'er dakika aralıklar</span>
+            </div>
+            <div class="chart-body chart-body-tall">
+                <canvas id="lineChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card chart-card-lg">
+            <div class="chart-card-header">
+                <span class="chart-title">Yanıt Süresi (ms)</span>
+                <span class="chart-sub">Son saldırı raporundan – son 30 deneme</span>
+            </div>
+            <div class="chart-body" id="rt-wrap">
+                <canvas id="rtChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card chart-card-sm">
+            <div class="chart-card-header">
+                <span class="chart-title">En Aktif IP'ler</span>
+                <span class="chart-sub">Deneme sayısına göre top 5</span>
+            </div>
+            <div class="chart-body">
+                <canvas id="ipChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Mod Karşılaştırma Paneli — CANLI VERİ -->
+    <div class="mode-compare">
+        <h2 class="compare-section-title">⚔ Mod Karşılaştırması — Gerçek Veriler</h2>
+        <div class="mode-compare-grid-3">
+
+            <div class="mode-box mode-box-vulnerable">
+                <div class="mode-box-header">💀 Vulnerable Mode</div>
+                <div class="cmp-stat-grid" id="cmp-vulnerable">
+                    <div class="cmp-stat"><span class="cmp-val" id="v-total">–</span><span class="cmp-lbl">Toplam</span></div>
+                    <div class="cmp-stat"><span class="cmp-val cmp-green" id="v-success">–</span><span class="cmp-lbl">Başarılı</span></div>
+                    <div class="cmp-stat"><span class="cmp-val cmp-red" id="v-blocked">–</span><span class="cmp-lbl">Engellendi</span></div>
+                    <div class="cmp-stat"><span class="cmp-val cmp-green" id="v-success-pct">–</span><span class="cmp-lbl">Başarı %</span></div>
+                    <div class="cmp-stat"><span class="cmp-val cmp-red" id="v-blocked-pct">–</span><span class="cmp-lbl">Engel %</span></div>
+                </div>
+                <div class="mode-box-desc" id="v-msg"></div>
+            </div>
+
+            <div class="mode-box mode-box-secure">
+                <div class="mode-box-header">🛡️ Secure Mode</div>
+                <div class="cmp-stat-grid" id="cmp-secure">
+                    <div class="cmp-stat"><span class="cmp-val" id="s-total">–</span><span class="cmp-lbl">Toplam</span></div>
+                    <div class="cmp-stat"><span class="cmp-val cmp-green" id="s-success">–</span><span class="cmp-lbl">Başarılı</span></div>
+                    <div class="cmp-stat"><span class="cmp-val cmp-red" id="s-blocked">–</span><span class="cmp-lbl">Engellendi</span></div>
+                    <div class="cmp-stat"><span class="cmp-val cmp-green" id="s-success-pct">–</span><span class="cmp-lbl">Başarı %</span></div>
+                    <div class="cmp-stat"><span class="cmp-val cmp-red" id="s-blocked-pct">–</span><span class="cmp-lbl">Engel %</span></div>
+                </div>
+                <div class="mode-box-desc" id="s-msg"></div>
+            </div>
+
+            <div class="mode-box mode-box-custom">
+                <div class="mode-box-header">🔧 Custom Mode</div>
+                <div class="cmp-stat-grid" id="cmp-custom">
+                    <div class="cmp-stat"><span class="cmp-val" id="c-total">–</span><span class="cmp-lbl">Toplam</span></div>
+                    <div class="cmp-stat"><span class="cmp-val cmp-green" id="c-success">–</span><span class="cmp-lbl">Başarılı</span></div>
+                    <div class="cmp-stat"><span class="cmp-val cmp-red" id="c-blocked">–</span><span class="cmp-lbl">Engellendi</span></div>
+                    <div class="cmp-stat"><span class="cmp-val cmp-green" id="c-success-pct">–</span><span class="cmp-lbl">Başarı %</span></div>
+                    <div class="cmp-stat"><span class="cmp-val cmp-red" id="c-blocked-pct">–</span><span class="cmp-lbl">Engel %</span></div>
+                </div>
+                <div class="mode-box-desc" id="c-msg"></div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+/* ── State ── */
+let currentFilter = 'all';
+let pieChart, barChart, lineChart, rtChart, ipChart;
+let refreshTimer, countdown = 30;
+
+/* ── Palette ── */
+const C = {
+    green:'#00ff88', red:'#ff4444', yellow:'#ffd700',
+    cyan:'#00d4ff', purple:'#a855f7', orange:'#f97316',
+    grid:'rgba(26,45,74,0.6)', text:'#7a90b8',
+};
+Chart.defaults.color = C.text;
+Chart.defaults.font.family = 'Inter, sans-serif';
+
+const REASON_COLOR = {
+    success:'#00ff88', wrong_password:'#ff4444', user_not_found:'#ff6666',
+    rate_limited:'#ffd700', account_locked:'#f97316', lockout_triggered:'#fb923c',
+    captcha_required:'#a855f7', captcha_failed:'#c084fc',
+    ip_blocked:'#f43f5e', ip_blacklisted:'#e11d48',
+};
+
+/* ── Filtre ── */
+function setFilter(mode) {
+    currentFilter = mode;
+    document.querySelectorAll('.filter-btn').forEach(b => {
+        b.classList.toggle('filter-active', b.dataset.mode === mode);
+    });
+    const labels = {
+        all:'Tüm modların verileri gösteriliyor',
+        vulnerable:'Yalnızca Vulnerable Mode denemeleri gösteriliyor',
+        secure:'Yalnızca Secure Mode denemeleri gösteriliyor',
+        custom:'Yalnızca Custom Mode denemeleri gösteriliyor',
+    };
+    document.getElementById('filter-active-label').textContent = labels[mode] || '';
+    loadData();
+}
+
+/* ── API çağrısı ── */
+async function loadData() {
+    try {
+        const res  = await fetch(`/api/analytics?mode=${currentFilter}`);
+        const data = await res.json();
+        updateSummary(data.summary, data.filter);
+        updatePie(data.pie);
+        updateBar(data.bar);
+        updateLine(data.line);
+        updateRT(data.response_time);
+        updateIP(data.top_ips);
+        updateComparison(data.comparison);
+    } catch(e) { console.error('Analytics yüklenemedi:', e); }
+}
+
+/* ── Özet ── */
+function updateSummary(s, filter) {
+    const total = s.total;
+    setText('val-total',   total);
+    setText('val-success', s.success);
+    setText('val-failed',  s.failed);
+    setText('val-blocked', s.blocked);
+    setText('val-bl',      s.active_blacklist);
+    setText('val-success-pct', total ? `(${s.success_pct}%)` : '');
+    setText('val-blocked-pct', total ? `(${s.blocked_pct}%)` : '');
+
+    const modeEl  = document.getElementById('val-mode');
+    const modeMap = {
+        vulnerable:{label:'⚠ VULNERABLE', cls:'mode-vulnerable'},
+        secure:    {label:'✅ SECURE',    cls:'mode-secure'},
+        custom:    {label:'⚙ CUSTOM',     cls:'mode-custom'},
+    };
+    const m = modeMap[s.mode] || {label:s.mode, cls:''};
+    modeEl.textContent = m.label;
+    modeEl.className   = 'an-card-value an-mode-badge ' + m.cls;
+
+    // "Veri yok" banner
+    const banner  = document.getElementById('no-data-banner');
+    const msgEl   = document.getElementById('no-data-msg');
+    const modeNames = {vulnerable:'Vulnerable Mode', secure:'Secure Mode', custom:'Custom Mode'};
+    if (total === 0 && filter !== 'all') {
+        banner.style.display = 'flex';
+        msgEl.textContent = `${modeNames[filter] || filter} için henüz test verisi yok. Saldırıyı bu modda çalıştırın.`;
+    } else {
+        banner.style.display = 'none';
+    }
+}
+
+function setText(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+}
+
+/* ── Karşılaştırma ── */
+function updateComparison(cmp) {
+    function fill(prefix, data) {
+        setText(`${prefix}-total`,       data.total);
+        setText(`${prefix}-success`,     data.success);
+        setText(`${prefix}-blocked`,     data.blocked);
+        setText(`${prefix}-success-pct`, data.total ? `${data.success_pct}%` : '–');
+        setText(`${prefix}-blocked-pct`, data.total ? `${data.blocked_pct}%` : '–');
+
+        const msgEl = document.getElementById(`${prefix}-msg`);
+        if (msgEl) {
+            if (data.total === 0) {
+                msgEl.textContent = '⚠ Bu mod için henüz test verisi yok.';
+            } else if (prefix === 'v') {
+                msgEl.textContent = `Başarı oranı yüksek (${data.success_pct}%), engelleme düşük (${data.blocked_pct}%). Savunmasız sistem davranışı.`;
+            } else if (prefix === 's') {
+                msgEl.textContent = `Engelleme oranı yüksek (${data.blocked_pct}%). Savunma mekanizmaları etkili çalışıyor.`;
+            } else {
+                msgEl.textContent = `Seçili savunmalarla: ${data.blocked_pct}% engelleme, ${data.success_pct}% başarı oranı.`;
+            }
+        }
+    }
+    fill('v', cmp.vulnerable);
+    fill('s', cmp.secure);
+    fill('c', cmp.custom);
+}
+
+/* ── Pie ── */
+function updatePie(d) {
+    const cfg = {
+        type:'doughnut',
+        data:{
+            labels:d.labels,
+            datasets:[{data:d.data,
+                backgroundColor:[C.green, C.red, C.yellow],
+                borderColor:['#001a0d','#1a0000','#1a1400'],
+                borderWidth:3, hoverOffset:8}]
+        },
+        options:{plugins:{legend:{position:'bottom',labels:{padding:16,font:{size:12}}}},cutout:'62%'}
+    };
+    if (pieChart){pieChart.data=cfg.data;pieChart.update();}
+    else pieChart=new Chart(document.getElementById('pieChart'),cfg);
+}
+
+/* ── Bar ── */
+function updateBar(d) {
+    if (!d.labels.length) return;
+    const colors = d.labels.map(l => REASON_COLOR[l] || C.cyan);
+    const cfg = {
+        type:'bar',
+        data:{labels:d.labels,datasets:[{
+            label:'Adet',data:d.data,
+            backgroundColor:colors.map(c=>c+'33'),
+            borderColor:colors,borderWidth:2,borderRadius:6}]},
+        options:{
+            plugins:{legend:{display:false}},
+            scales:{
+                x:{grid:{color:C.grid},ticks:{font:{size:10},maxRotation:40}},
+                y:{grid:{color:C.grid},beginAtZero:true,ticks:{stepSize:1}}
+            }
+        }
+    };
+    if(barChart){barChart.data=cfg.data;barChart.update();}
+    else barChart=new Chart(document.getElementById('barChart'),cfg);
+}
+
+/* ── Line ── */
+function updateLine(d) {
+    const cfg = {
+        type:'line',
+        data:{labels:d.labels,datasets:[{
+            label:'Deneme',data:d.data,
+            borderColor:C.cyan,backgroundColor:C.cyan+'18',
+            borderWidth:2,pointRadius:4,pointBackgroundColor:C.cyan,
+            tension:0.4,fill:true}]},
+        options:{
+            plugins:{legend:{display:false}},
+            scales:{
+                x:{grid:{color:C.grid}},
+                y:{grid:{color:C.grid},beginAtZero:true,ticks:{stepSize:1}}
+            }
+        }
+    };
+    if(lineChart){lineChart.data=cfg.data;lineChart.update();}
+    else lineChart=new Chart(document.getElementById('lineChart'),cfg);
+}
+
+/* ── Response Time ── */
+function updateRT(d) {
+    const wrap = document.getElementById('rt-wrap');
+    if(!d.data||d.data.length===0){
+        wrap.innerHTML='<p style="color:var(--text-secondary);text-align:center;padding:2rem;font-size:0.82rem;">Henüz CSV raporu yok.<br>Saldırı scriptini çalıştırın.</p>';
+        rtChart=null; return;
+    }
+    if(!document.getElementById('rtChart')){
+        wrap.innerHTML='<canvas id="rtChart"></canvas>';
+    }
+    const cfg={
+        type:'line',
+        data:{labels:d.labels,datasets:[{
+            label:'ms',data:d.data,
+            borderColor:C.purple,backgroundColor:C.purple+'18',
+            borderWidth:2,pointRadius:3,tension:0.3,fill:true}]},
+        options:{
+            plugins:{legend:{display:false}},
+            scales:{
+                x:{grid:{color:C.grid},ticks:{font:{size:10}}},
+                y:{grid:{color:C.grid},beginAtZero:true,title:{display:true,text:'ms'}}
+            }
+        }
+    };
+    if(rtChart){rtChart.data=cfg.data;rtChart.update();}
+    else rtChart=new Chart(document.getElementById('rtChart'),cfg);
+}
+
+/* ── Top IPs ── */
+function updateIP(d) {
+    if(!d.data||!d.data.length) return;
+    const cfg={
+        type:'bar',
+        data:{labels:d.labels,datasets:[{
+            label:'Deneme',data:d.data,
+            backgroundColor:C.orange+'33',borderColor:C.orange,
+            borderWidth:2,borderRadius:6}]},
+        options:{
+            indexAxis:'y',plugins:{legend:{display:false}},
+            scales:{x:{grid:{color:C.grid},beginAtZero:true},y:{grid:{color:C.grid}}}
+        }
+    };
+    if(ipChart){ipChart.data=cfg.data;ipChart.update();}
+    else ipChart=new Chart(document.getElementById('ipChart'),cfg);
+}
+
+/* ── Otomatik yenileme ── */
+function startCountdown(){
+    countdown=30; clearInterval(refreshTimer);
+    refreshTimer=setInterval(()=>{
+        countdown--;
+        const el=document.getElementById('refresh-countdown');
+        if(el) el.textContent=countdown+'s';
+        if(countdown<=0){loadData();countdown=30;}
+    },1000);
+}
+
+loadData();
+startCountdown();
+</script>
+{% endblock %}
